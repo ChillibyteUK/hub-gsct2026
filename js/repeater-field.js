@@ -63,7 +63,23 @@
 		} );
 	}
 
+	// Show/hide fields that depend on a sibling select in the same row
+	// (data-show-if-field / data-show-if-value on a wrapper).
+	function applyConditions( $row ) {
+		$row.find( '[data-show-if-field]' ).each( function () {
+			var $wrap = $( this );
+			var $source = $row.find( 'select[name$="[' + $wrap.data( 'show-if-field' ) + ']"]' );
+
+			$wrap.toggle( String( $source.val() ) === String( $wrap.data( 'show-if-value' ) ) );
+		} );
+	}
+
 	function bindRowActions( $row, $rowsWrap ) {
+		$row.find( '.hub-settings-repeater__select' ).on( 'change', function () {
+			applyConditions( $row );
+		} );
+		applyConditions( $row );
+
 		$row.find( '.hub-settings-repeater__remove-row' ).on( 'click', function ( event ) {
 			event.preventDefault();
 			$row.remove();

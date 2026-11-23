@@ -60,11 +60,11 @@ function hub_gsct2026_register_settings_page() {
 
 	register_setting( 'hub_gsct2026_settings', HUB_GSCT2026_SETTINGS_OPTION );
 
+	add_settings_section( 'hub_gsct2026_documents', 'Documents', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_general', 'General', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_tracking', 'Tracking & Verification', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_market_data', 'Market Data', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_scripts', 'Scripts', '__return_false', 'theme-general-settings' );
-	add_settings_section( 'hub_gsct2026_documents', 'Documents', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_how_to_invest', 'How to Invest', '__return_false', 'theme-general-settings' );
 	add_settings_section( 'hub_gsct2026_footer', 'Footer', '__return_false', 'theme-general-settings' );
 
@@ -145,16 +145,31 @@ function hub_gsct2026_register_settings_page() {
 					'label' => 'Title',
 					'type'  => 'text',
 				),
+				'source' => array(
+					'label'   => 'Type',
+					'type'    => 'select',
+					'options' => array(
+						'file' => 'File upload',
+						'link' => 'External link',
+					),
+				),
 				'file'  => array(
-					'label' => 'File',
-					'type'  => 'file',
+					'label'   => 'File',
+					'header'  => 'File / Link',
+					'type'    => 'file',
+					'show_if' => array( 'source' => 'file' ),
+				),
+				'url'   => array(
+					'label'   => 'External URL',
+					'type'    => 'text',
+					'show_if' => array( 'source' => 'link' ),
 				),
 				'date'  => array(
 					'label' => 'Date',
 					'type'  => 'text',
 				),
 			),
-			'description' => 'The three cards on the Document Library hero. File type and size are derived from the file itself — only the date is typed in by hand (UK format, e.g. 15 Jan 2026).',
+			'description' => 'The three cards on the Document Library hero. File type and size are derived from the file itself — only the date is typed in by hand (UK format, e.g. 15 Jan 2026). Choose "External link" for a document hosted elsewhere and paste a full URL: the card shows "View" with no type/size and opens in a new tab.',
 		),
 		'how_to_invest_title'       => array(
 			'label'   => 'Title',
@@ -584,9 +599,23 @@ function hub_gsct2026_render_repeater_field( $args ) {
 			<span style="flex: none; width: 22px;"></span>
 			<?php
 			foreach ( $sub_fields as $sub_field ) {
-				$width = 'image' === $sub_field['type'] ? 'flex: none; width: 64px;' : 'flex: 1 1 0%; min-width: 0;';
+				// Conditional fields share one column (only one is visible per
+				// row): the first of the group names it via 'header', the rest
+				// add no heading.
+				if ( ! empty( $sub_field['show_if'] ) && empty( $sub_field['header'] ) ) {
+					continue;
+				}
+
+				if ( 'image' === $sub_field['type'] ) {
+					$width = 'flex: none; width: 64px;';
+				} elseif ( 'select' === $sub_field['type'] ) {
+					$width = 'flex: none; width: 130px;';
+				} else {
+					$width = 'flex: 1 1 0%; min-width: 0;';
+				}
+				$heading = $sub_field['header'] ?? $sub_field['label'];
 				?>
-			<span style="<?php echo esc_attr( $width ); ?> font-size: 12px; font-weight: 600; color: #1d2327;"><?php echo esc_html( $sub_field['label'] ); ?></span>
+			<span style="<?php echo esc_attr( $width ); ?> font-size: 12px; font-weight: 600; color: #1d2327;"><?php echo esc_html( $heading ); ?></span>
 				<?php
 			}
 			?>
@@ -642,7 +671,34 @@ function hub_gsct2026_render_repeater_row( $key, $index, $sub_fields, $row, $num
 			$name  = sprintf( '%s[%s][%s][%s]', HUB_GSCT2026_SETTINGS_OPTION, $key, $index, $sub_key );
 			$value = $row[ $sub_key ] ?? '';
 
-			if ( 'image' === $sub_field['type'] ) {
+			// Conditional field: wrapped so js/repeater-field.js can show/hide
+			// it from the sibling field it depends on.
+			$show_if = $sub_field['show_if'] ?? array();
+			if ( $show_if ) {
+				ob_start();
+			}
+
+			if ( 'select' === $sub_field['type'] ) {
+				if ( '' === $value ) {
+					$value = (string) array_key_first( $sub_field['options'] );
+				}
+				?>
+			<select
+				class="hub-settings-repeater__select"
+				style="flex: none; width: 130px;"
+				aria-label="<?php echo esc_attr( $sub_field['label'] ); ?>"
+				name="<?php echo esc_attr( $name ); ?>"
+			>
+				<?php
+				foreach ( $sub_field['options'] as $option_value => $option_label ) {
+					?>
+				<option value="<?php echo esc_attr( $option_value ); ?>"<?php selected( $value, (string) $option_value ); ?>><?php echo esc_html( $option_label ); ?></option>
+					<?php
+				}
+				?>
+			</select>
+				<?php
+			} elseif ( 'image' === $sub_field['type'] ) {
 				$thumb = $value ? wp_get_attachment_image_src( absint( $value ), 'thumbnail' ) : false;
 				?>
 			<div
@@ -718,6 +774,16 @@ function hub_gsct2026_render_repeater_row( $key, $index, $sub_fields, $row, $num
 				value="<?php echo esc_attr( $value ); ?>"
 			>
 				<?php
+			}
+
+			if ( $show_if ) {
+				$inner = ob_get_clean();
+				printf(
+					'<div class="hub-settings-repeater__conditional" style="flex: 1 1 0%%; min-width: 0;" data-show-if-field="%s" data-show-if-value="%s">%s</div>',
+					esc_attr( (string) key( $show_if ) ),
+					esc_attr( (string) current( $show_if ) ),
+					$inner // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped above.
+				);
 			}
 		}
 		?>

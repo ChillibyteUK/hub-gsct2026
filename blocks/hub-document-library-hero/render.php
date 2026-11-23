@@ -25,7 +25,7 @@ $cards       = array_values(
 		hub_gsct2026_get_repeater_setting( 'featured_documents' ),
 		static function ( $row ) {
 			$row = (array) $row;
-			return '' !== trim( (string) ( $row['title'] ?? '' ) ) || ! empty( $row['file'] );
+			return '' !== trim( (string) ( $row['title'] ?? '' ) ) || ! empty( $row['file'] ) || '' !== trim( (string) ( $row['url'] ?? '' ) );
 		}
 	)
 );
@@ -64,7 +64,9 @@ $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'hub-docum
 					$card_title  = $card['title'] ?? '';
 					$card_date   = hub_gsct2026_format_date( $card['date'] ?? '' );
 					$file_id     = (int) ( $card['file'] ?? 0 );
-					$file_url    = $file_id ? wp_get_attachment_url( $file_id ) : '';
+					$source      = $card['source'] ?? '';
+					$file_url    = ( $file_id && 'link' !== $source ) ? wp_get_attachment_url( $file_id ) : '';
+					$ext_url     = ( $file_url || 'file' === $source ) ? '' : esc_url_raw( trim( (string) ( $card['url'] ?? '' ) ) );
 					$file_detail = '';
 
 					if ( $file_url ) {
@@ -91,12 +93,13 @@ $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'hub-docum
 					}
 
 					$meta  = implode( ' · ', array_filter( array( $card_date, $file_detail ) ) );
-					$tag   = $file_url ? 'a' : 'div';
-					$href  = $file_url ? ' href="' . esc_url( $file_url ) . '" download' : '';
-					$label = $card_title ? sprintf( 'Download %s', $card_title ) : 'Download document';
+					$tag   = ( $file_url || $ext_url ) ? 'a' : 'div';
+					$href  = $file_url ? ' href="' . esc_url( $file_url ) . '" download' : ( $ext_url ? ' href="' . esc_url( $ext_url ) . '" target="_blank" rel="noopener noreferrer"' : '' );
+					$verb  = $ext_url ? 'View' : 'Download';
+					$label = $card_title ? sprintf( '%s %s', $verb, $card_title ) : $verb . ' document';
 					?>
 					<div class="col-12 col-md-4 hub-document-library-hero__col" data-hub-carousel-card>
-						<<?= $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hardcoded 'a' or 'div', not stored input. ?> class="hub-document-library-hero__card"<?= $href; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?><?= $file_url ? ' aria-label="' . esc_attr( $label ) . '"' : ''; ?>>
+						<<?= $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hardcoded 'a' or 'div', not stored input. ?> class="hub-document-library-hero__card"<?= $href; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?><?= ( $file_url || $ext_url ) ? ' aria-label="' . esc_attr( $label ) . '"' : ''; ?>>
 						<?php
 						if ( '' !== trim( (string) $card_title ) ) {
 							?>
@@ -108,11 +111,21 @@ $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'hub-docum
 							<div class="hub-document-library-hero__card-meta text-body"><?= esc_html( $meta ); ?></div>
 							<?php
 						}
-						if ( $file_url ) {
+						if ( $file_url || $ext_url ) {
 							?>
 							<span class="hub-document-library-hero__download">
-								<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1v8m0 0 3-3M7 9 4 6M2 11v1.5A.5.5 0 0 0 2.5 13h9a.5.5 0 0 0 .5-.5V11"/></svg>
-								<span class="hub-document-library-hero__download-text">Download</span>
+								<?php
+								if ( $ext_url ) {
+									?>
+									<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5h4.5V6M12.5 1.5 6.5 7.5M10.5 8v3.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1H6"/></svg>
+									<?php
+								} else {
+									?>
+									<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1v8m0 0 3-3M7 9 4 6M2 11v1.5A.5.5 0 0 0 2.5 13h9a.5.5 0 0 0 .5-.5V11"/></svg>
+									<?php
+								}
+								?>
+								<span class="hub-document-library-hero__download-text"><?= $ext_url ? 'View' : 'Download'; ?></span>
 							</span>
 							<?php
 						}
