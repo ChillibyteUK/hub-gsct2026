@@ -63,6 +63,17 @@ function hub_gsct2026_head_tags() {
 			<!-- End Google Tag Manager -->
 			<?php
 		}
+
+		// Microsoft Clarity - https://3.basecamp.com/3509297/buckets/47387826/todos/10240197527 .
+		?>
+			<script type="text/javascript">
+	            (function(c,l,a,r,i,t,y){
+	                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+	                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+	                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+	            })(window, document, "clarity", "script", "zk4t5fp0nz");
+	        </script>
+        <?php
 	}
 
 	$google_verification = hub_gsct2026_get_setting( 'google_site_verification' );
