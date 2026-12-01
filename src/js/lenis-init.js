@@ -13,6 +13,9 @@ export function initLenis() {
 
 	const lenis = new window.Lenis({
 		lerp: 0.1,
+		// Let the wheel scroll CookieYes' own scrollable panels (preference
+		// centre, banner) natively instead of scrolling the page beneath.
+		prevent: (node) => !!node.closest('.cky-modal, .cky-consent-container'),
 	});
 
 	if (typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined') {
