@@ -65,6 +65,8 @@ function hub_gsct2026_head_tags() {
 		}
 
 		// Microsoft Clarity - https://3.basecamp.com/3509297/buckets/47387826/todos/10240197527 .
+		// disabled - under same ticket - 08/12/2026
+		/*
 		?>
 			<script type="text/javascript">
 	            (function(c,l,a,r,i,t,y){
@@ -74,6 +76,7 @@ function hub_gsct2026_head_tags() {
 	            })(window, document, "clarity", "script", "zk4t5fp0nz");
 	        </script>
         <?php
+		*/
 	}
 
 	$google_verification = hub_gsct2026_get_setting( 'google_site_verification' );
