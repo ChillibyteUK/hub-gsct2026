@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { useState } from '@wordpress/element';
 import { useBlockProps, MediaUpload, MediaUploadCheck, RichText, URLInput } from '@wordpress/block-editor';
 import { TextControl, RadioControl, SelectControl, ToggleControl, TextareaControl, Button } from '@wordpress/components';
 import RepeaterField from '../../_shared/RepeaterField';
@@ -40,6 +41,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		formShortcode,
 		formTitle,
 	} = attributes;
+	const [ htmlMode, setHtmlMode ] = useState( false );
 	const blockProps = useBlockProps( { className: 'container hub-editor-block' } );
 	const isImage = 'image' === mediaType;
 	const isQuote = 'quote' === mediaType;
@@ -89,14 +91,28 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 			</div>
 			<div className="hub-editor-field">
 				<label className="hub-editor-field__label">{ __( 'Content', 'hub-gsct2026' ) }</label>
-				<RichText
-					tagName="div"
-					className="hub-editor-field__control"
-					aria-label={ __( 'Content', 'hub-gsct2026' ) }
-					placeholder={ __( 'Content', 'hub-gsct2026' ) }
-					value={ content }
-					onChange={ ( value ) => setAttributes( { content: value } ) }
-				/>
+				{ htmlMode ? (
+					<TextareaControl
+						className="hub-editor-field__control"
+						aria-label={ __( 'Content (HTML)', 'hub-gsct2026' ) }
+						rows={ 10 }
+						value={ content }
+						onChange={ ( value ) => setAttributes( { content: value } ) }
+						help={ __( 'Raw HTML, e.g. <img src="…" alt="…">. Saved exactly as typed (scripts etc. are stripped on the front end).', 'hub-gsct2026' ) }
+					/>
+				) : (
+					<RichText
+						tagName="div"
+						className="hub-editor-field__control"
+						aria-label={ __( 'Content', 'hub-gsct2026' ) }
+						placeholder={ __( 'Content', 'hub-gsct2026' ) }
+						value={ content }
+						onChange={ ( value ) => setAttributes( { content: value } ) }
+					/>
+				) }
+				<Button variant="link" onClick={ () => setHtmlMode( ! htmlMode ) }>
+					{ htmlMode ? __( 'Switch to visual editor', 'hub-gsct2026' ) : __( 'Edit as HTML', 'hub-gsct2026' ) }
+				</Button>
 			</div>
 		<div style={ { display: 'flex', flexWrap: 'wrap', gap: '12px' } }>
 			<div style={ { flex: '40 1 0%' } }>
